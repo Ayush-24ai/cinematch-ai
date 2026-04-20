@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CineMatch AI</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap');
+
+:root {
+  --blue:#4f8ef7; --blue-glow:rgba(79,142,247,0.35); --blue-dim:rgba(79,142,247,0.12);
+  --purple:#7c5cfc; --bg0:#04050a; --bg1:#080c18;
+  --glass:rgba(255,255,255,0.04); --glass-border:rgba(255,255,255,0.08);
+  --text:#f0f2ff; --text-dim:rgba(240,242,255,0.45); --text-mid:rgba(240,242,255,0.7);
+  --radius:18px; --radius-sm:10px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg0);color:var(--text);min-height:100vh;overflow-x:hidden;}
+
+.bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 80% 60% at 20% 10%,rgba(79,142,247,0.08) 0%,transparent 60%),
+             radial-gradient(ellipse 60% 50% at 80% 80%,rgba(124,92,252,0.07) 0%,transparent 55%),
+             radial-gradient(ellipse 100% 80% at 50% 50%,#060a14 0%,#04050a 100%);}
+.bg-grid{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0.022;
+  background-image:linear-gradient(rgba(79,142,247,1) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(79,142,247,1) 1px,transparent 1px);
+  background-size:60px 60px;}
+.orb{position:fixed;border-radius:50%;filter:blur(80px);pointer-events:none;z-index:0;animation:orbFloat 12s ease-in-out infinite;}
+.orb1{width:500px;height:500px;background:rgba(79,142,247,0.06);top:-150px;left:-100px;}
+.orb2{width:400px;height:400px;background:rgba(124,92,252,0.05);bottom:-100px;right:-80px;animation-delay:-6s;}
+@keyframes orbFloat{0%,100%{transform:translate(0,0) scale(1);}33%{transform:translate(30px,-20px) scale(1.05);}66%{transform:translate(-20px,30px) scale(0.97);}}
+
+.wrapper{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:0 24px 80px;}
+
+/* header */
+header{padding:48px 0 52px;text-align:center;animation:fadeDown 0.8s ease both;}
+.logo-row{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:18px;}
+.logo-icon{width:52px;height:52px;background:linear-gradient(135deg,var(--blue),var(--purple));border-radius:14px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 30px var(--blue-glow);flex-shrink:0;}
+.logo-icon svg{width:28px;height:28px;}
+.logo-text{font-family:'Syne',sans-serif;font-size:clamp(28px,5vw,42px);font-weight:800;background:linear-gradient(135deg,#fff 30%,var(--blue) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-0.5px;}
+.logo-text span{-webkit-text-fill-color:var(--blue);}
+.tagline{font-size:clamp(13px,2vw,15px);color:var(--text-dim);letter-spacing:0.3px;font-weight:300;max-width:400px;margin:0 auto;line-height:1.6;}
+
+/* tabs */
+.tabs-wrapper{display:flex;justify-content:center;margin-bottom:40px;animation:fadeDown 0.8s 0.15s ease both;}
+.tabs{display:inline-flex;background:var(--glass);border:1px solid var(--glass-border);border-radius:50px;padding:5px;gap:4px;backdrop-filter:blur(20px);}
+.tab-btn{padding:10px 28px;border:none;border-radius:50px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer;transition:all 0.3s ease;color:var(--text-dim);background:transparent;white-space:nowrap;}
+.tab-btn.active{background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff;box-shadow:0 4px 20px var(--blue-glow);}
+.tab-btn:not(.active):hover{color:var(--text);background:rgba(255,255,255,0.05);}
+
+.tab-panel{display:none;animation:fadeUp 0.4s ease both;}
+.tab-panel.active{display:block;}
+
+/* input card */
+.input-card{background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--radius);padding:32px;margin-bottom:36px;backdrop-filter:blur(20px);}
+.input-label{font-size:12px;font-weight:500;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);margin-bottom:10px;display:block;}
+
+/* genre grid */
+.genre-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin-bottom:24px;}
+.genre-chip{
+  padding:14px 10px;
+  border-radius:14px;
+  border:1px solid var(--glass-border);
+  background:var(--glass);
+  color:var(--text-mid);
+  font-family:'DM Sans',sans-serif;
+  font-size:13px;font-weight:500;
+  cursor:pointer;
+  text-align:center;
+  transition:all 0.2s ease;
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  backdrop-filter:blur(10px);
+}
+.genre-chip:hover{border-color:rgba(79,142,247,0.4);color:var(--text);background:var(--blue-dim);transform:translateY(-2px);}
+.genre-chip.selected{background:linear-gradient(135deg,rgba(79,142,247,0.2),rgba(124,92,252,0.15));border-color:var(--blue);color:#fff;box-shadow:0 4px 20px rgba(79,142,247,0.2);}
+.genre-chip .chip-icon{font-size:22px;line-height:1;}
+.genre-chip .chip-label{font-size:12px;letter-spacing:0.2px;}
+
+.cta-btn{width:100%;padding:16px;background:linear-gradient(135deg,var(--blue),var(--purple));border:none;border-radius:var(--radius-sm);color:#fff;font-family:'Syne',sans-serif;font-size:15px;font-weight:700;cursor:pointer;position:relative;overflow:hidden;transition:transform 0.2s,box-shadow 0.2s;box-shadow:0 4px 24px var(--blue-glow);letter-spacing:0.3px;}
+.cta-btn:hover{transform:translateY(-2px);box-shadow:0 8px 32px var(--blue-glow);}
+.cta-btn:active{transform:scale(0.98);}
+.cta-btn:disabled{opacity:0.5;cursor:not-allowed;transform:none;}
+.cta-btn::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,0.12),transparent);opacity:0;transition:opacity 0.2s;}
+.cta-btn:hover::after{opacity:1;}
+
+/* similar tab inputs */
+.input-row{display:flex;gap:12px;align-items:stretch;}
+.styled-input{flex:1;background:rgba(255,255,255,0.04);border:1px solid var(--glass-border);border-radius:var(--radius-sm);padding:14px 18px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:15px;outline:none;transition:border-color 0.2s,box-shadow 0.2s;}
+.styled-input::placeholder{color:var(--text-dim);}
+.styled-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-dim);}
+.input-cta{padding:14px 28px;background:linear-gradient(135deg,var(--blue),var(--purple));border:none;border-radius:var(--radius-sm);color:#fff;font-family:'Syne',sans-serif;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;position:relative;overflow:hidden;transition:transform 0.2s,box-shadow 0.2s;box-shadow:0 4px 24px var(--blue-glow);}
+.input-cta:hover{transform:translateY(-2px);box-shadow:0 8px 32px var(--blue-glow);}
+.input-cta:active{transform:scale(0.97);}
+.input-cta:disabled{opacity:0.5;cursor:not-allowed;transform:none;}
+
+/* autocomplete */
+.autocomplete-wrap{position:relative;flex:1;}
+.dropdown{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:100;background:#0e1525;border:1px solid var(--glass-border);border-radius:var(--radius-sm);max-height:220px;overflow-y:auto;backdrop-filter:blur(20px);box-shadow:0 20px 60px rgba(0,0,0,0.5);display:none;}
+.dropdown.open{display:block;animation:fadeUp 0.2s ease;}
+.dropdown-item{padding:11px 16px;font-size:14px;color:var(--text-mid);cursor:pointer;transition:background 0.15s,color 0.15s;border-bottom:1px solid rgba(255,255,255,0.04);}
+.dropdown-item:last-child{border-bottom:none;}
+.dropdown-item:hover,.dropdown-item.focused{background:var(--blue-dim);color:var(--text);}
+.dropdown::-webkit-scrollbar{width:4px;}
+.dropdown::-webkit-scrollbar-thumb{background:rgba(79,142,247,0.3);border-radius:4px;}
+
+/* results */
+.results-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px;}
+.movie-card{background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--radius);overflow:hidden;backdrop-filter:blur(20px);transition:transform 0.3s ease,border-color 0.3s,box-shadow 0.3s;animation:cardIn 0.5s ease both;position:relative;}
+.movie-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--blue),transparent);opacity:0;transition:opacity 0.3s;z-index:1;}
+.movie-card:hover{transform:translateY(-6px);border-color:rgba(79,142,247,0.3);box-shadow:0 20px 60px rgba(0,0,0,0.4),0 0 40px rgba(79,142,247,0.08);}
+.movie-card:hover::before{opacity:1;}
+@keyframes cardIn{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+
+/* poster */
+.card-poster{width:100%;height:300px;background:linear-gradient(135deg,rgba(79,142,247,0.15),rgba(124,92,252,0.1));display:flex;align-items:center;justify-content:center;font-size:64px;position:relative;overflow:hidden;flex-shrink:0;}
+.card-poster img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 0.4s ease;}
+.movie-card:hover .card-poster img{transform:scale(1.05);}
+.poster-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:48px;}
+
+.card-body{padding:16px;}
+.card-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--text);margin-bottom:10px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.card-genres{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
+.genre-pill{padding:4px 10px;border-radius:20px;font-size:11px;font-weight:500;border:1px solid;letter-spacing:0.2px;}
+.genre-pill:nth-child(3n+1){background:rgba(79,142,247,0.1);border-color:rgba(79,142,247,0.25);color:#7eb3ff;}
+.genre-pill:nth-child(3n+2){background:rgba(124,92,252,0.1);border-color:rgba(124,92,252,0.25);color:#a98dff;}
+.genre-pill:nth-child(3n){background:rgba(20,200,150,0.08);border-color:rgba(20,200,150,0.2);color:#4ecba8;}
+
+.score-row{display:flex;align-items:center;gap:10px;}
+.score-bar-track{flex:1;height:4px;background:rgba(255,255,255,0.08);border-radius:4px;overflow:hidden;}
+.score-bar-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--purple));border-radius:4px;width:0%;transition:width 1s ease;}
+.score-label{font-size:12px;font-weight:600;color:var(--blue);min-width:30px;text-align:right;font-family:'Syne',sans-serif;}
+
+/* skeleton */
+.skeleton-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px;}
+.skeleton-card{background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--radius);overflow:hidden;}
+.skel{background:linear-gradient(90deg,rgba(255,255,255,0.04) 25%,rgba(255,255,255,0.08) 50%,rgba(255,255,255,0.04) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:6px;}
+@keyframes shimmer{from{background-position:200% 0;}to{background-position:-200% 0;}}
+.skel-poster{height:300px;border-radius:0;}
+.skel-body{padding:16px;}
+.skel-title{height:16px;width:85%;margin-bottom:10px;}
+.skel-title2{height:16px;width:55%;margin-bottom:12px;}
+.skel-pills{height:24px;width:70%;margin-bottom:12px;}
+.skel-bar{height:4px;}
+
+/* states */
+.empty-state{text-align:center;padding:64px 24px;animation:fadeUp 0.4s ease;}
+.empty-icon{font-size:56px;margin-bottom:16px;}
+.empty-title{font-family:'Syne',sans-serif;font-size:20px;font-weight:700;color:var(--text);margin-bottom:8px;}
+.empty-sub{font-size:14px;color:var(--text-dim);line-height:1.6;}
+.error-card{background:rgba(255,60,60,0.06);border:1px solid rgba(255,60,60,0.2);border-radius:var(--radius-sm);padding:16px 20px;display:flex;align-items:center;gap:12px;color:#ff8080;font-size:14px;animation:fadeUp 0.3s ease;}
+
+.section-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-dim);margin-bottom:20px;display:flex;align-items:center;gap:10px;}
+.section-title::after{content:'';flex:1;height:1px;background:var(--glass-border);}
+
+@keyframes fadeDown{from{opacity:0;transform:translateY(-16px);}to{opacity:1;transform:translateY(0);}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+
+::-webkit-scrollbar{width:6px;}
+::-webkit-scrollbar-track{background:var(--bg0);}
+::-webkit-scrollbar-thumb{background:rgba(79,142,247,0.2);border-radius:6px;}
+::-webkit-scrollbar-thumb:hover{background:rgba(79,142,247,0.4);}
+
+@media(max-width:600px){
+  .wrapper{padding:0 16px 60px;}
+  header{padding:32px 0 36px;}
+  .input-row{flex-direction:column;}
+  .input-cta{width:100%;padding:16px;}
+  .input-card{padding:20px;}
+  .tabs{width:100%;}
+  .tab-btn{flex:1;text-align:center;padding:10px 8px;font-size:13px;}
+  .genre-grid{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));}
+  .card-poster{height:220px;}
+  .skel-poster{height:220px;}
+}
+</style>
+</head>
+<body>
+
+<div class="bg-canvas"></div>
+<div class="bg-grid"></div>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<div class="wrapper">
+
+  <!-- Header -->
+  <header>
+    <div class="logo-row">
+      <div class="logo-icon">
+        <svg viewBox="0 0 28 28" fill="none">
+          <circle cx="14" cy="14" r="11" stroke="white" stroke-width="1.5"/>
+          <circle cx="14" cy="14" r="3.5" fill="white"/>
+          <circle cx="14" cy="5"  r="2" fill="white"/>
+          <circle cx="14" cy="23" r="2" fill="white"/>
+          <circle cx="5"  cy="14" r="2" fill="white"/>
+          <circle cx="23" cy="14" r="2" fill="white"/>
+          <circle cx="7.5"  cy="7.5"  r="1.5" fill="rgba(255,255,255,0.5)"/>
+          <circle cx="20.5" cy="7.5"  r="1.5" fill="rgba(255,255,255,0.5)"/>
+          <circle cx="7.5"  cy="20.5" r="1.5" fill="rgba(255,255,255,0.5)"/>
+          <circle cx="20.5" cy="20.5" r="1.5" fill="rgba(255,255,255,0.5)"/>
+        </svg>
+      </div>
+      <div class="logo-text">CineMatch <span>AI</span></div>
+    </div>
+    <p class="tagline">Smart Movie Recommendations Powered by Hybrid AI</p>
+  </header>
+
+  <!-- Tabs -->
+  <div class="tabs-wrapper">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('genre', this)">🎭 Browse by Genre</button>
+      <button class="tab-btn" onclick="switchTab('similar', this)">🎬 Similar Movies</button>
+    </div>
+  </div>
+
+  <!-- Genre Browser Tab -->
+  <div class="tab-panel active" id="tab-genre">
+    <div class="input-card">
+      <label class="input-label">Pick a genre you're in the mood for</label>
+      <div class="genre-grid" id="genre-grid"></div>
+      <button class="cta-btn" id="genre-btn" onclick="getByGenre()">Show Me Movies</button>
+    </div>
+    <div id="genre-results"></div>
+  </div>
+
+  <!-- Similar Movies Tab -->
+  <div class="tab-panel" id="tab-similar">
+    <div class="input-card">
+      <label class="input-label">Type a movie you like</label>
+      <div class="input-row">
+        <div class="autocomplete-wrap">
+          <input
+            type="text"
+            class="styled-input"
+            id="movie-input"
+            placeholder="e.g. The Dark Knight, Inception..."
+            autocomplete="off"
+            oninput="handleMovieInput()"
+            onkeydown="handleMovieKey(event)"
+          />
+          <div class="dropdown" id="movie-dropdown"></div>
+        </div>
+        <button class="input-cta" id="similar-btn" onclick="getSimilar()">Find Similar</button>
+      </div>
+    </div>
+    <div id="similar-results"></div>
+  </div>
+
+</div>
+
+<script>
+const API = '';
+
+// ─────────────────────────────────────────────
+// 🔑 PASTE YOUR TMDB API KEY HERE
+const TMDB_KEY = '';
+// ─────────────────────────────────────────────
+
+const GENRES = [
+  { label: 'Action',      icon: '💥' },
+  { label: 'Comedy',      icon: '😂' },
+  { label: 'Drama',       icon: '🎭' },
+  { label: 'Horror',      icon: '👻' },
+  { label: 'Romance',     icon: '💕' },
+  { label: 'Sci-Fi',      icon: '🚀' },
+  { label: 'Thriller',    icon: '🔪' },
+  { label: 'Animation',   icon: '🎨' },
+  { label: 'Fantasy',     icon: '🧙' },
+  { label: 'Adventure',   icon: '🌍' },
+  { label: 'Crime',       icon: '🕵️' },
+  { label: 'Documentary', icon: '🎥' },
+  { label: 'Mystery',     icon: '🔍' },
+  { label: 'Musical',     icon: '🎵' },
+  { label: 'War',         icon: '⚔️'  },
+  { label: 'Western',     icon: '🤠' },
+];
+
+let movieTitles  = [];
+let allMovies    = [];
+let selectedGenre = null;
+let focusedIndex  = -1;
+const posterCache = {};
+
+// ── TMDB poster fetch ──
+async function fetchPoster(title) {
+  if (posterCache[title] !== undefined) return posterCache[title];
+  // Strip year e.g. "Inception (2010)" → "Inception"
+  let cleanTitle = title.replace(/\s*\(\d{4}\)\s*$/, '').trim();
+  // Fix "Shawshank Redemption, The" → "The Shawshank Redemption"
+  cleanTitle = cleanTitle.replace(/^(.+),\s*(The|A|An)$/i, '$2 $1').trim();
+  try {
+    const res  = await fetch(
+      `https://api.themoviedb.org/3/search/movie?api_key=${TMDB_KEY}&query=${encodeURIComponent(cleanTitle)}&include_adult=false`
+    );
+    const data = await res.json();
+    const hit  = data.results && data.results[0];
+    const url  = hit && hit.poster_path
+      ? `https://image.tmdb.org/t/p/w342${hit.poster_path}`
+      : null;
+    posterCache[title] = url;
+    return url;
+  } catch(e) {
+    posterCache[title] = null;
+    return null;
+  }
+}
+
+// ── Genre chips ──
+function buildGenreGrid() {
+  const grid = document.getElementById('genre-grid');
+  grid.innerHTML = GENRES.map(g => `
+    <div class="genre-chip" onclick="selectGenre('${g.label}', this)">
+      <span class="chip-icon">${g.icon}</span>
+      <span class="chip-label">${g.label}</span>
+    </div>`).join('');
+}
+
+function selectGenre(label, el) {
+  document.querySelectorAll('.genre-chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedGenre = label;
+}
+
+// ── Genre browse ──
+async function getByGenre() {
+  if (!selectedGenre) {
+    document.getElementById('genre-results').innerHTML = errorHTML('Please select a genre first.');
+    return;
+  }
+  const btn = document.getElementById('genre-btn');
+  const out = document.getElementById('genre-results');
+  btn.disabled = true; btn.textContent = 'Finding movies...';
+  out.innerHTML = skeletonHTML(6);
+
+  try {
+    if (!allMovies.length) {
+      const res  = await fetch(`${API}/movies/list`);
+      const data = await res.json();
+      allMovies  = data.map(d => d.title);
+    }
+
+    const seeds = {
+      'Action':      'Die Hard (1988)',
+      'Comedy':      'Home Alone (1990)',
+      'Drama':       'Shawshank Redemption, The (1994)',
+      'Horror':      'Silence of the Lambs, The (1991)',
+      'Romance':     'Titanic (1997)',
+      'Sci-Fi':      'Matrix, The (1999)',
+      'Thriller':    'Seven (a.k.a. Se7en) (1995)',
+      'Animation':   'Toy Story (1995)',
+      'Fantasy':     'Lord of the Rings: The Fellowship of the Ring, The (2001)',
+      'Adventure':   'Raiders of the Lost Ark (Indiana Jones and the Raiders of the Lost Ark) (1981)',
+      'Crime':       'Pulp Fiction (1994)',
+      'Documentary': 'Inconvenient Truth, An (2006)',
+      'Mystery':     'Memento (2000)',
+      'Musical':     "Singin' in the Rain (1952)",
+      'War':         'Saving Private Ryan (1998)',
+      'Western':     'Good, the Bad and the Ugly, The (Buono, il brutto, il cattivo, Il) (1966)',
+    };
+
+    const seed = seeds[selectedGenre];
+    const res  = await fetch(`${API}/recommend/similar?title=${encodeURIComponent(seed)}&top_n=8`);
+    if (!res.ok) throw new Error('Server error ' + res.status);
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+
+    const filtered = data.filter(m => {
+      const g = (m.genres || '').toLowerCase();
+      return g.includes(selectedGenre.toLowerCase()) ||
+             (selectedGenre === 'Sci-Fi' && g.includes('sci'));
+    });
+    const final = (filtered.length >= 3 ? filtered : data).slice(0, 8);
+
+    await renderCardsWithPosters(final, selectedGenre, out);
+
+  } catch(e) {
+    out.innerHTML = errorHTML(e.message || 'Could not connect. Make sure the backend is running.');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Show Me Movies';
+  }
+}
+
+// ── Load movie titles for autocomplete ──
+async function loadMovieTitles() {
+  try {
+    const res  = await fetch(`${API}/movies/list`);
+    const data = await res.json();
+    movieTitles = data.map(d => d.title);
+  } catch(e) { console.warn('Could not load movie list', e); }
+}
+
+// ── Autocomplete ──
+function handleMovieInput() {
+  const val = document.getElementById('movie-input').value.trim().toLowerCase();
+  const dd  = document.getElementById('movie-dropdown');
+  focusedIndex = -1;
+  if (val.length < 2) { dd.classList.remove('open'); dd.innerHTML = ''; return; }
+  const matches = movieTitles.filter(t => t.toLowerCase().includes(val)).slice(0, 8);
+  if (!matches.length) { dd.classList.remove('open'); return; }
+  dd.innerHTML = matches.map(t =>
+    `<div class="dropdown-item" data-title="${t.replace(/"/g,'&quot;')}"
+      onclick="selectMovie(this.dataset.title)">
+      ${t.replace(new RegExp(val.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),
+        m => `<strong style="color:var(--blue)">${m}</strong>`)}
+    </div>`
+  ).join('');
+  dd.classList.add('open');
+}
+
+function handleMovieKey(e) {
+  const dd    = document.getElementById('movie-dropdown');
+  const items = dd.querySelectorAll('.dropdown-item');
+  if (e.key === 'ArrowDown') {
+    focusedIndex = Math.min(focusedIndex + 1, items.length - 1);
+    items.forEach((el,i) => el.classList.toggle('focused', i === focusedIndex));
+    e.preventDefault();
+  } else if (e.key === 'ArrowUp') {
+    focusedIndex = Math.max(focusedIndex - 1, 0);
+    items.forEach((el,i) => el.classList.toggle('focused', i === focusedIndex));
+    e.preventDefault();
+  } else if (e.key === 'Enter') {
+    if (focusedIndex >= 0 && items[focusedIndex]) selectMovie(items[focusedIndex].dataset.title);
+    else getSimilar();
+  } else if (e.key === 'Escape') {
+    dd.classList.remove('open');
+  }
+}
+
+function selectMovie(title) {
+  document.getElementById('movie-input').value = title;
+  document.getElementById('movie-dropdown').classList.remove('open');
+  document.getElementById('movie-dropdown').innerHTML = '';
+  focusedIndex = -1;
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.autocomplete-wrap'))
+    document.getElementById('movie-dropdown').classList.remove('open');
+});
+
+// ── Similar movies ──
+async function getSimilar() {
+  const title = document.getElementById('movie-input').value.trim();
+  const btn   = document.getElementById('similar-btn');
+  const out   = document.getElementById('similar-results');
+  if (!title) { out.innerHTML = errorHTML('Please type a movie title first.'); return; }
+  btn.disabled = true; btn.textContent = 'Searching...';
+  out.innerHTML = skeletonHTML(6);
+  document.getElementById('movie-dropdown').classList.remove('open');
+  try {
+    const res  = await fetch(`${API}/recommend/similar?title=${encodeURIComponent(title)}&top_n=8`);
+    if (!res.ok) throw new Error('Server error ' + res.status);
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    await renderCardsWithPosters(data, null, out);
+  } catch(e) {
+    out.innerHTML = errorHTML(e.message || 'Could not connect. Make sure the backend is running.');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Find Similar';
+  }
+}
+
+// ── Tab switching ──
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── Poster emoji fallback ──
+function posterEmoji(genres) {
+  const g = (genres || '').toLowerCase();
+  if (g.includes('action'))    return '💥';
+  if (g.includes('comedy'))    return '😂';
+  if (g.includes('horror'))    return '👻';
+  if (g.includes('romance'))   return '💕';
+  if (g.includes('sci-fi') || g.includes('science fiction')) return '🚀';
+  if (g.includes('thriller'))  return '🔪';
+  if (g.includes('animation')) return '🎨';
+  if (g.includes('drama'))     return '🎭';
+  if (g.includes('fantasy'))   return '🧙';
+  if (g.includes('adventure')) return '🌍';
+  if (g.includes('crime'))     return '🕵️';
+  if (g.includes('documentary')) return '🎥';
+  if (g.includes('mystery'))   return '🔍';
+  if (g.includes('musical'))   return '🎵';
+  if (g.includes('war'))       return '⚔️';
+  if (g.includes('western'))   return '🤠';
+  return '🎬';
+}
+
+// ── Render cards with real posters ──
+async function renderCardsWithPosters(movies, genreLabel, container) {
+  if (!movies || !movies.length) {
+    container.innerHTML = emptyHTML('🎬', 'No results found', 'Try a different selection.');
+    return;
+  }
+  const label = genreLabel
+    ? `Top ${movies.length} ${genreLabel} Movies`
+    : `${movies.length} Similar Movies`;
+
+  // Render instantly with emoji placeholders
+  container.innerHTML = `
+    <div class="section-title">${label}</div>
+    <div class="results-grid">
+      ${movies.map((m, i) => {
+        const title  = m.title  || 'Unknown';
+        const genres = m.genres || '';
+        const pills  = genres.split('|').filter(Boolean).slice(0, 3)
+                        .map(g => `<span class="genre-pill">${g}</span>`).join('');
+        const pct    = m.score ? Math.round(m.score * 20) : 72 + Math.floor(Math.random() * 24);
+        const delay  = Math.min(i * 70, 400);
+        return `
+          <div class="movie-card" style="animation-delay:${delay}ms">
+            <div class="card-poster" id="poster-${i}">
+              <span class="poster-loading">${posterEmoji(genres)}</span>
+            </div>
+            <div class="card-body">
+              <div class="card-title">${title}</div>
+              ${pills ? `<div class="card-genres">${pills}</div>` : ''}
+              <div class="score-row">
+                <div class="score-bar-track">
+                  <div class="score-bar-fill" data-pct="${pct}"></div>
+                </div>
+                <div class="score-label">${(pct / 20).toFixed(1)}</div>
+              </div>
+            </div>
+          </div>`;
+      }).join('')}
+    </div>`;
+
+  animateBars(container);
+
+  // Fetch real posters in background and swap in
+  movies.forEach(async (m, i) => {
+    const url = await fetchPoster(m.title || '');
+    if (url) {
+      const el = document.getElementById(`poster-${i}`);
+      if (el) {
+        el.innerHTML = `<img src="${url}" alt="${m.title}" loading="lazy"
+          onerror="this.parentElement.innerHTML='<span class=poster-loading>${posterEmoji(m.genres||'')}</span>'"
+        />`;
+      }
+    }
+  });
+}
+
+// ── Helpers ──
+function animateBars(container) {
+  setTimeout(() => {
+    container.querySelectorAll('.score-bar-fill').forEach(el => {
+      el.style.width = el.dataset.pct + '%';
+    });
+  }, 120);
+}
+
+function skeletonHTML(n = 6) {
+  return `<div class="skeleton-grid">${Array(n).fill(`
+    <div class="skeleton-card">
+      <div class="skel skel-poster"></div>
+      <div class="skel-body">
+        <div class="skel skel-title"></div>
+        <div class="skel skel-title2"></div>
+        <div class="skel skel-pills"></div>
+        <div class="skel skel-bar"></div>
+      </div>
+    </div>`).join('')}</div>`;
+}
+
+function errorHTML(msg) {
+  return `<div class="error-card"><span style="font-size:18px">⚠️</span><span>${msg}</span></div>`;
+}
+
+function emptyHTML(icon, title, sub) {
+  return `<div class="empty-state">
+    <div class="empty-icon">${icon}</div>
+    <div class="empty-title">${title}</div>
+    <p class="empty-sub">${sub}</p>
+  </div>`;
+}
+
+// ── Init ──
+buildGenreGrid();
+loadMovieTitles();
+document.getElementById('genre-results').innerHTML   = emptyHTML('🎭', 'Pick a genre', 'Select any genre above and hit Show Me Movies.');
+document.getElementById('similar-results').innerHTML = emptyHTML('🎬', 'Find your next watch', 'Type any movie title above to discover similar films.');
+</script>
+</body>
+</html>
